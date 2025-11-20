@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Büyük Ödül Bilgi Yarışması</title>
+    <style>
+        /* GENEL STİLLER */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1a1a1d; /* Koyu arka plan */
+            color: #fff;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .game-container {
+            display: flex;
+            width: 90%;
+            max-width: 1200px;
+            background: #2c2c34;
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+            min-height: 600px;
+            overflow: hidden;
+        }
+
+        /* YARIŞMA ALANI */
+        .quiz-area {
+            flex: 3;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        h1 {
+            color: #ffcc00; /* Milyoner sarısı */
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        /* SORU KISMI */
+        .question-box {
+            background: #3c3c45;
+            padding: 25px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1.5em;
+            margin-bottom: 30px;
+            border: 2px solid #555;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* CEVAP SEÇENEKLERİ */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .option-btn {
+            background-color: #4a4a52;
+            color: #fff;
+            padding: 15px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            text-align: left;
+            position: relative;
+            padding-left: 45px;
+            /* YENİ: Metin dikeyde ortalanacak şekilde hizalanıyor */
+            display: flex; 
+            align-items: center;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background-color: #5d5d68;
+            transform: translateY(-2px);
+        }
+
+        .option-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .option-btn.correct {
+            background-color: #4CAF50; /* Yeşil */
+        }
+        .option-btn.incorrect {
+            background-color: #f44336; /* Kırmızı */
+        }
+        
+        .option-label {
+            position: absolute;
+            left: 15px;
+            font-weight: bold;
+            color: #ffcc00;
+        }
+
+        /* YENİ: Cevap metninin etiketten sonra başlaması ve kutucuğa oturması için */
+        .option-text-content {
+            margin-left: 30px; /* Etiketten sonraki boşluk */
+        }
+        
+        /* ÖDÜL KISMI (LADDER) */
+        .prize-ladder {
+            flex: 1;
+            background: #151517;
+            padding: 20px 20px;
+            border-left: 5px solid #ffcc00;
+            display: flex;
+            flex-direction: column-reverse; /* En yüksek ödül en üstte olsun */
+        }
+
+        .prize-level {
+            padding: 10px 15px;
+            margin-bottom: 5px;
+            border-radius: 3px;
+            font-size: 1.1em;
+            display: flex;
+            justify-content: space-between;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .current-prize {
+            background-color: #ffcc00;
+            color: #1a1a1d;
+            font-weight: bold;
+            box-shadow: 0 0 15px rgba(255, 204, 0, 0.7);
+        }
+
+        .safe-prize {
+            background-color: #3e3e46;
+            color: #fff;
+        }
+        
+        /* TEBRİK MESAJI (MODAL) */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.95);
+            display: none; /* Varsayılan olarak gizli */
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            text-align: center;
+            flex-direction: column;
+        }
+        .modal-content {
+            background: #2c2c34;
+            padding: 50px;
+            border-radius: 10px;
+            box-shadow: 0 0 50px #ffcc00;
+            transform: scale(1.1);
+            animation: zoomIn 0.8s forwards;
+        }
+
+        @keyframes zoomIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-content h2 {
+            color: #ffcc00;
+            font-size: 3em;
+            margin-bottom: 20px;
+        }
+        .modal-content p {
+            font-size: 1.5em;
+            color: #fff;
+        }
+        .modal-content button {
+            margin-top: 30px;
+            padding: 10px 20px;
+            background: #ffcc00;
+            color: #1a1a1d;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        
+        <div class="quiz-area">
+            <h1>Kim Milyoner Olmak İster?</h1>
+
+            <div class="question-box" id="question-text">
+                Yükleniyor...
+            </div>
+
+            <div class="options-grid" id="options-container">
+                <button class="option-btn" data-option="A">
+                    <span class="option-label">A:</span> 
+                    <span class="option-text-content"></span>
+                </button>
+                <button class="option-btn" data-option="B">
+                    <span class="option-label">B:</span> 
+                    <span class="option-text-content"></span>
+                </button>
+                <button class="option-btn" data-option="C">
+                    <span class="option-label">C:</span> 
+                    <span class="option-text-content"></span>
+                </button>
+                <button class="option-btn" data-option="D">
+                    <span class="option-label">D:</span> 
+                    <span class="option-text-content"></span>
+                </button>
+            </div>
+            
+        </div>
+
+        <div class="prize-ladder" id="prize-ladder">
+            </div>
+    </div>
+
+    <div class="modal" id="congratulations-modal">
+        <div class="modal-content">
+            <h2 id="final-message-title"></h2>
+            <p id="final-message-body"></p>
+            <button onclick="window.location.reload()">Baştan Başla</button>
+        </div>
+    </div>
+
+    <script>
+        // 10 SORU VE ÖDÜL MİKTARLARI
+        const questions = [
+            {
+                prize: '1.000 TL',
+                q: 'Türkiye\'nin başkenti neresidir?',
+                options: { A: 'İstanbul', B: 'Ankara', C: 'İzmir', D: 'Bursa' },
+                answer: 'B'
+            },
+            {
+                prize: '2.000 TL',
+                q: 'Bir haftada kaç gün vardır?',
+                options: { A: '5', B: '7', C: '10', D: '12' },
+                answer: 'B'
+            },
+            {
+                prize: '3.000 TL',
+                q: 'Dünya\'nın doğal uydusu hangisidir?', // DEĞİŞTİRİLDİ
+                options: { A: 'Phobos', B: 'Ay', C: 'Güneş', D: 'Titan' },
+                answer: 'B'
+            },
+            {
+                prize: '5.000 TL',
+                q: 'Kaplan, biyolojide hangi familyaya aittir?', // DEĞİŞTİRİLDİ
+                options: { A: 'Köpekgiller', B: 'Ayıgiller', C: 'Kedigiller', D: 'Memeliler' },
+                answer: 'C'
+            },
+            {
+                prize: '7.500 TL',
+                q: 'Logosu üç köşeli yıldıza benzeyen araba markası hangisidir?', // DEĞİŞTİRİLDİ
+                options: { A: 'BMW', B: 'Mercedes', C: 'Audi', D: 'Fiat' },
+                answer: 'B'
+            },
+            {
+                prize: '15.000 TL',
+                q: 'Kırmızı ve mavinin karışımından hangi renk oluşur?',
+                options: { A: 'Yeşil', B: 'Turuncu', C: 'Mor', D: 'Kahverengi' },
+                answer: 'C'
+            },
+            {
+                prize: '30.000 TL',
+                q: 'Hangi organımız kanı vücuda pompalar?',
+                options: { A: 'Akciğer', B: 'Beyin', C: 'Karaciğer', D: 'Kalp' },
+                answer: 'D'
+            },
+            {
+                prize: '60.000 TL',
+                q: '4 x 5 işleminin sonucu nedir?',
+                options: { A: '15', B: '20', C: '25', D: '30' },
+                answer: 'B'
+            },
+            {
+                prize: '125.000 TL',
+                q: 'Hangi hayvan geceleri vızz diye gelip bizi ısırarak hayattan soğutur, yaşamaktan vazgeçirir?', // DEĞİŞTİRİLDİ
+                options: { A: 'Sinek', B: 'Sivrisinek', C: 'Arı', D: 'Karınca' },
+                answer: 'B'
+            },
+            // 10. (SON) SORU - SÜRPRİZ VE HER CEVAP DOĞRU!
+            {
+                prize: '1 Milyon TL!',
+                q: 'Dünyanın en erdemli, en akıllı ve en güzel kadını kimdir?',
+                options: { A: 'SEMEN', B: 'SEMEN', C: 'SEMEN', D: 'SEMEN' },
+                // Son soruda hangi şık seçilirse seçilsin doğru kabul edilmesi için cevap değişkenini siliyoruz 
+                // ve JS mantığını değiştiriyoruz.
+                isFinal: true
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        const prizeLadder = document.getElementById('prize-ladder');
+        const questionText = document.getElementById('question-text');
+        const optionButtons = document.querySelectorAll('.option-btn');
+        const modal = document.getElementById('congratulations-modal');
+
+        // Ödül Merdivenini Oluşturma
+        function buildPrizeLadder() {
+            questions.forEach((q, index) => {
+                const level = document.createElement('div');
+                level.classList.add('prize-level');
+                level.id = `level-${index}`;
+                
+                // Güvenli barajlar (örneğimizde 5. ve 10. soru)
+                if (index === 4 || index === 9) { // 5. (7.500 TL) ve 10. (1 Milyon TL)
+                     level.classList.add('safe-prize');
+                }
+                
+                // Soru Numarası
+                const qNum = document.createElement('span');
+                qNum.innerText = (index + 1) + ". Soru";
+                level.appendChild(qNum);
+
+                // Para Ödülü
+                const prizeAmount = document.createElement('span');
+                prizeAmount.innerText = q.prize;
+                level.appendChild(prizeAmount);
+
+                prizeLadder.appendChild(level);
+            });
+        }
+
+        // Yeni Soruyu Yükleme
+        function loadQuestion() {
+            if (currentQuestionIndex >= questions.length) {
+                return; // Bitti
+            }
+
+            const currentQ = questions[currentQuestionIndex];
+
+            // Soru metnini güncelle
+            questionText.innerText = `Soru ${currentQuestionIndex + 1}: ${currentQ.q}`;
+
+            // Seçenekleri güncelle
+            optionButtons.forEach(button => {
+                const optionKey = button.getAttribute('data-option'); // A, B, C veya D
+                // Cevap metnini span içine yerleştir
+                button.querySelector('.option-text-content').innerText = currentQ.options[optionKey];
+                
+                // Butonu temizle ve etkinleştir
+                button.classList.remove('correct', 'incorrect');
+                button.disabled = false;
+                
+                // Final sorusu özel mantık
+                const correctAnswer = currentQ.isFinal ? optionKey : currentQ.answer; 
+                button.onclick = () => handleAnswer(button, correctAnswer, currentQ.isFinal);
+            });
+
+            // Ödül merdivenini güncelle
+            updatePrizeLadder();
+        }
+
+        // Cevap Kontrolü
+        function handleAnswer(selectedButton, correctAnswer, isFinal = false) {
+            // Tüm butonları devre dışı bırak
+            optionButtons.forEach(btn => btn.disabled = true);
+
+            const selectedAnswer = selectedButton.getAttribute('data-option');
+            
+            // Son soru ise hangi şık seçilirse seçilsin doğru kabul et.
+            const isCorrect = isFinal || (selectedAnswer === correctAnswer);
+            
+            if (isCorrect) {
+                // Doğru Cevap (veya son soruda seçilen cevap)
+                selectedButton.classList.add('correct');
+
+                if (isFinal) {
+                    // Son soru doğru bilindi!
+                    setTimeout(() => showFinalMessage(true), 1500);
+                } else {
+                    // Diğer sorular doğru bilindi
+                    setTimeout(() => {
+                        currentQuestionIndex++;
+                        if (currentQuestionIndex < questions.length) {
+                            loadQuestion();
+                        }
+                    }, 1500);
+                }
+            } else {
+                // Yanlış Cevap
+                selectedButton.classList.add('incorrect');
+                // Doğru cevabı göster
+                document.querySelector(`.option-btn[data-option="${correctAnswer}"]`).classList.add('correct');
+                
+                // Yanlış cevapta oyunu bitir
+                setTimeout(() => showFinalMessage(false), 2000);
+            }
+        }
+
+        // Ödül Merdiveni Görselini Güncelleme
+        function updatePrizeLadder() {
+            document.querySelectorAll('.prize-level').forEach(level => {
+                level.classList.remove('current-prize');
+            });
+
+            const currentLevel = document.getElementById(`level-${currentQuestionIndex}`);
+            if (currentLevel) {
+                currentLevel.classList.add('current-prize');
+            }
+        }
+
+        // Oyun Bittiğinde Mesajı Gösterme
+        function showFinalMessage(isWinner) {
+            const title = document.getElementById('final-message-title');
+            const body = document.getElementById('final-message-body');
+
+            if (isWinner) {
+                // SON SORUYA ÖZEL TEBRİK
+                title.innerText = "SEMEN! DOĞUM GÜNÜN KUTLU OLSUN!";
+                body.innerHTML = `
+                    Oyunun en büyük ödülünü kazandınız! 🥳<br><br>
+                    1 Milyon TL, dünyanın en erdemli, en akıllı ve en güzel kadını olan size (SEMEN'e) aittir.
+                    Seni Çok Seviyorum! ❤️
+                `;
+            } else {
+                 // Yolda elenme
+                const safePrizeIndex = currentQuestionIndex >= 5 ? 4 : -1; // Baraj 5. soru (index 4)
+                let prizeWon = '0 TL';
+                if(safePrizeIndex !== -1) {
+                    prizeWon = questions[safePrizeIndex].prize;
+                }
+                
+                title.innerText = "MAALESEF ELENDİNİZ!";
+                body.innerHTML = `
+                    Doğru bildiğiniz son baraj sorusu: ${prizeWon} idi.<br>
+                    Yarışmaya burada veda ettiniz.<br><br>
+                    Ama unutmayın, ödüllerin en güzeli sizsiniz!
+                `;
+            }
+
+            modal.style.display = 'flex';
+        }
+
+        // Başlangıç fonksiyonları
+        document.addEventListener('DOMContentLoaded', () => {
+            buildPrizeLadder();
+            loadQuestion();
+        });
+    </script>
+
+</body>
+</html>
